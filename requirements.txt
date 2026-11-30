@@ -1,0 +1,12 @@
+# PDF読み込み（テキスト抽出・ページ画像化）
+pymupdf==2.2
+# 文章をベクトル（数値の並び）に変換するEmbeddingモデル
+sentence-transformers==6.3.0
+# ベクトルを保存・検索するデータベース
+chromadb==1.5.9
+# Gemini API の公式Python SDK
+google-genai==3.6.1
+# チャット画面を作るWebフレームワーク
+streamlit==1.67.0
+# .env ファイルからAPIキーを読み込む
+python-dotenv==1.2.4

@@ -1,0 +1,24 @@
+# ===== 機密情報（絶対にGitHubへ上げない）=====
+.env
+
+# ===== Python仮想環境 =====
+.venv/
+venv/
+
+# ===== Pythonが自動生成するキャッシュ =====
+__pycache__/
+*.pyc
+
+# ===== データ類（容量が大きい・著作権がある可能性があるため公開しない）=====
+data/pdfs/*
+!data/pdfs/.gitkeep
+data/chroma_db/
+
+# ===== エディタ・OSの設定ファイル =====
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ===== Streamlitのローカル機密設定 =====
+.streamlit/secrets.toml
