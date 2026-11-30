@@ -1,0 +1,87 @@
+"""
+設定値を一か所にまとめるファイル（Step 1）。
+
+他のファイルからは次のように使います:
+    from src import config
+    print(config.CHUNK_SIZE)
+
+ここの数字を変えるだけで、システム全体の動きを調整できます。
+"""
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+# ============================================================
+# フォルダの場所
+# ============================================================
+# このファイル（src/config.py）の2つ上 = プロジェクトのフォルダ
+# どこから実行しても同じ場所を指すように、絶対パスで決めておく
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+PDF_DIR = PROJECT_ROOT / "data" / "pdfs"            # 取り込むPDFを置く場所
+CHROMA_DIR = PROJECT_ROOT / "data" / "chroma_db"    # ベクトルDBの保存先
+OCR_CACHE_DIR = PROJECT_ROOT / "data" / "ocr_cache" # OCR結果の保存先（API節約用）
+
+# ============================================================
+# APIキー（.env から読み込む。コードには絶対に書かない）
+# ============================================================
+load_dotenv(PROJECT_ROOT / ".env")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+
+# ============================================================
+# Gemini（回答生成・OCR）
+# ============================================================
+# .env に GEMINI_MODEL を書けば上書きできる（書かなければ右側の値）
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+MAX_RETRIES = 3          # 一時エラー時に再試行する回数
+RETRY_WAIT_SECONDS = 5   # 再試行までの待ち時間（秒）
+
+# ============================================================
+# PDF読み込み・OCR
+# ============================================================
+# 1ページの文字数がこれ未満なら「スキャンページ」とみなしてOCRする
+MIN_TEXT_LENGTH = 20
+OCR_DPI = 200            # ページを画像にするときの解像度（大きいほど鮮明・重い）
+
+# ============================================================
+# チャンク分割
+# ============================================================
+CHUNK_SIZE = 500         # 1チャンクの目安の文字数
+CHUNK_OVERLAP = 100      # 前後のチャンクと重ねる文字数
+
+# ============================================================
+# Embedding・検索
+# ============================================================
+EMBEDDING_MODEL = "cl-nagoya/ruri-v3-310m"  # Step 5 で実際に試して決定
+COLLECTION_NAME = "manuals"                  # ChromaDB内の保存場所の名前
+TOP_K = 5                                    # 質問1回で取り出すチャンク数
+
+
+def check_api_key() -> None:
+    """APIキーが設定されていなければ、わかりやすいメッセージで停止する"""
+    if not GEMINI_API_KEY or GEMINI_API_KEY.startswith("ここに"):
+        raise RuntimeError(
+            "GEMINI_API_KEY が設定されていません。\n"
+            ".env.example をコピーして .env を作り、APIキーを書き込んでください。"
+        )
+
+
+# ------------------------------------------------------------
+# 動作確認用: python -m src.config で実行すると設定値を表示する
+# ------------------------------------------------------------
+if __name__ == "__main__":
+    check_api_key()
+    print("■ フォルダ")
+    print(f"  PDF_DIR       : {PDF_DIR}  (存在: {PDF_DIR.exists()})")
+    print(f"  CHROMA_DIR    : {CHROMA_DIR}")
+    print(f"  OCR_CACHE_DIR : {OCR_CACHE_DIR}")
+    print("■ APIキー")
+    # キーそのものは表示しない（画面共有などで漏れないように）
+    print(f"  GEMINI_API_KEY: 設定済み（{len(GEMINI_API_KEY)}文字）")
+    print("■ パラメータ")
+    print(f"  GEMINI_MODEL  : {GEMINI_MODEL}")
+    print(f"  CHUNK_SIZE    : {CHUNK_SIZE} / CHUNK_OVERLAP: {CHUNK_OVERLAP}")
+    print(f"  EMBEDDING     : {EMBEDDING_MODEL}")
+    print(f"  TOP_K         : {TOP_K}")
+    print("\n[OK] 設定の読み込みに成功しました")

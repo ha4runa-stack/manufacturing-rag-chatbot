@@ -13,6 +13,7 @@ __pycache__/
 data/pdfs/*
 !data/pdfs/.gitkeep
 data/chroma_db/
+data/ocr_cache/
 
 # ===== エディタ・OSの設定ファイル =====
 .vscode/
