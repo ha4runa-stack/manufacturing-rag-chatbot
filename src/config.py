@@ -33,7 +33,8 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 # Gemini（回答生成・OCR）
 # ============================================================
 # .env に GEMINI_MODEL を書けば上書きできる（書かなければ右側の値）
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+# ※ gemini-2.5-flash は新規ユーザーには提供終了。3.6〜3.8-flash は混雑(503)が多かったため 3.5 を既定に
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
 MAX_RETRIES = 3          # 一時エラー時に再試行する回数
 RETRY_WAIT_SECONDS = 5   # 再試行までの待ち時間（秒）
 
