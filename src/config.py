@@ -60,7 +60,11 @@ CHUNK_OVERLAP = 100      # 前後のチャンクと重ねる文字数
 # ============================================================
 # Embedding・検索
 # ============================================================
-EMBEDDING_MODEL = "cl-nagoya/ruri-v3-310m"  # Step 5 で実際に試して決定
+EMBEDDING_MODEL = "cl-nagoya/ruri-v3-310m"  # 日本語特化のEmbeddingモデル
+# Ruri v3 は、文章の先頭に「これは質問か、資料か」を表す言葉を付けると精度が上がる作り
+EMBEDDING_QUERY_PREFIX = "検索クエリ: "     # 質問に付ける
+EMBEDDING_DOCUMENT_PREFIX = "検索文書: "    # 資料（チャンク）に付ける
+EMBEDDING_BATCH_SIZE = 16                    # 一度にまとめて変換する数（メモリ不足なら小さく）
 COLLECTION_NAME = "manuals"                  # ChromaDB内の保存場所の名前
 TOP_K = 5                                    # 質問1回で取り出すチャンク数
 
