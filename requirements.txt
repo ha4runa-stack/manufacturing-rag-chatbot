@@ -10,3 +10,5 @@ google-genai==3.6.1
 streamlit==1.67.0
 # .env ファイルからAPIキーを読み込む
 python-dotenv==1.2.4
+# 回答の文章（Markdown）をHTMLに変換する（Streamlitと一緒に入るが、app.py で直接使うので明記）
+markdown-it-py==4.3.0

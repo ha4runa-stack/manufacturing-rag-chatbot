@@ -3,6 +3,7 @@ Gemini API とのやり取りをまとめたファイル（Step 7）。
 
 - generate(): Geminiに文章（や画像）を送って、返事の文章を受け取る
 - 一時的なエラー（回数制限・Gemini側の不調）のときは、少し待って自動で再試行する
+- 返事が来ないまま待ち続けないよう、待ち時間に上限（config.GEMINI_TIMEOUT_SECONDS）を付けている
 
 回答生成（rag.py）と OCR（ocr.py）の両方から使います。
 
@@ -11,6 +12,7 @@ Gemini API とのやり取りをまとめたファイル（Step 7）。
 """
 import time
 
+import httpx  # Gemini SDK が通信に使っているライブラリ（待ち時間切れのエラーを受け取るため）
 from google import genai
 from google.genai import errors, types
 
@@ -35,9 +37,11 @@ def generate(contents, system_instruction: str | None = None) -> str:
     system_instruction は「AIの役割やルール」を伝える指示文。
     質問の内容とは分けて渡すと、AIがルールを守りやすくなる。
     """
-    generation_config = None
-    if system_instruction:
-        generation_config = types.GenerateContentConfig(system_instruction=system_instruction)
+    generation_config = types.GenerateContentConfig(
+        system_instruction=system_instruction,
+        # 返事を待つ上限（ミリ秒で指定する）。これを過ぎると打ち切られる
+        http_options=types.HttpOptions(timeout=config.GEMINI_TIMEOUT_SECONDS * 1000),
+    )
 
     for attempt in range(1, config.MAX_RETRIES + 1):
         try:
@@ -47,11 +51,24 @@ def generate(contents, system_instruction: str | None = None) -> str:
                 config=generation_config,
             )
             return (response.text or "").strip()
-        except (errors.ServerError, errors.ClientError) as e:
-            # 429 = 回数制限、5xx = Gemini側の一時的な不調 → 再試行する価値がある
+        except (errors.ServerError, httpx.TimeoutException) as e:
+            # 5xx = Gemini側の一時的な不調 → 再試行する価値がある（ただし 504 は下の理由で除く）
+            # 待ち時間の上限を過ぎた（504 か、通信の打ち切り）→ Geminiが混雑して黙っている状態。
+            # 再試行してもまた長く待たされることが多いので、すぐに知らせる
+            if isinstance(e, httpx.TimeoutException) or e.code == 504:
+                raise RuntimeError(
+                    f"Gemini（{config.GEMINI_MODEL}）から{config.GEMINI_TIMEOUT_SECONDS}秒以内に返事がありませんでした。"
+                    "混み合っている可能性があります。少し時間をおいてから、もう一度試してください。"
+                ) from e
+            if attempt == config.MAX_RETRIES:
+                raise RuntimeError(f"Gemini APIでエラーが発生しました（{e.code}）: {e.message}") from e
+            wait = config.RETRY_WAIT_SECONDS * attempt  # 5秒, 10秒, ... と少しずつ長く待つ
+            print(f"    Gemini APIの一時エラー（{e.code}）。{wait}秒後に再試行します…")
+            time.sleep(wait)
+        except errors.ClientError as e:
+            # 429 = 回数制限 → 少し待てば通るので再試行する
             # それ以外（APIキー間違い等）は何度やっても同じなので、すぐ止める
-            retryable = isinstance(e, errors.ServerError) or e.code == 429
-            if not retryable or attempt == config.MAX_RETRIES:
+            if e.code != 429 or attempt == config.MAX_RETRIES:
                 raise RuntimeError(f"Gemini APIでエラーが発生しました（{e.code}）: {e.message}") from e
             wait = config.RETRY_WAIT_SECONDS * attempt  # 5秒, 10秒, ... と少しずつ長く待つ
             print(f"    Gemini APIの一時エラー（{e.code}）。{wait}秒後に再試行します…")

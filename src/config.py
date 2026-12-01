@@ -37,6 +37,9 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
 MAX_RETRIES = 3          # 一時エラー時に再試行する回数
 RETRY_WAIT_SECONDS = 5   # 再試行までの待ち時間（秒）
+# 1回の問い合わせで返事を待つ上限（秒）。Geminiが混雑して黙ったままのとき、画面が止まり続けないようにする
+# ※ OCR（1ページの画像の読み取り）にも使うので、余裕をもった長さにしている
+GEMINI_TIMEOUT_SECONDS = 90
 
 # ============================================================
 # PDF読み込み・OCR
