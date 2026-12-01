@@ -56,8 +56,16 @@ def delete_source(source: str) -> None:
     get_collection().delete(where={"source": source})
 
 
-def add_chunks(chunks: list[Chunk], embeddings: list[list[float]]) -> None:
-    """チャンクとベクトルを保存する。同じIDがすでにあれば上書きする。"""
+def source_hashes() -> dict[str, str]:
+    """保存済みのファイルごとの「中身のID（ハッシュ値）」を返す。例: {"document.pdf": "1a2b3c4d5e6f"}
+    取り込み時に、PDFの中身が変わったかどうかを調べるのに使う。"""
+    metadatas = get_collection().get(include=["metadatas"])["metadatas"]
+    return {m["source"]: m.get("file_hash", "") for m in metadatas}
+
+
+def add_chunks(chunks: list[Chunk], embeddings: list[list[float]], file_hash: str = "") -> None:
+    """チャンクとベクトルを保存する。同じIDがすでにあれば上書きする。
+    file_hash には元のPDFの中身のID（ハッシュ値）を渡す（変更の有無を調べるため）。"""
     collection = get_collection()
     batch = 1000  # 一度に保存する数（多すぎるとChromaDBがエラーになるため分ける）
     for i in range(0, len(chunks), batch):
@@ -73,6 +81,7 @@ def add_chunks(chunks: list[Chunk], embeddings: list[list[float]]) -> None:
                     "chunk_index": c.chunk_index,
                     "heading": c.heading,
                     "figure": c.figure,
+                    "file_hash": file_hash,
                 }
                 for c in part
             ],
@@ -108,25 +117,12 @@ def search(query_embedding: list[float], top_k: int = config.TOP_K) -> list[Sear
 if __name__ == "__main__":
     import time
 
-    from src.embedder import embed_documents, embed_query
+    from src.embedder import embed_query
 
-    # DBが空なら、data/pdfs/ の最初のPDFを取り込む（本格的な取り込みは Step 6 の ingest.py で作る）
     if count() == 0:
-        from src.chunker import chunk_pages
-        from src.ocr import apply_ocr
-        from src.pdf_loader import list_pdfs, load_pdf
-
-        pdfs = list_pdfs()
-        if not pdfs:
-            print(f"PDFが見つかりません。{config.PDF_DIR} にPDFを置いてください。")
-            sys.exit(1)
-        target = pdfs[0]
-        chunks = chunk_pages(apply_ocr(target, load_pdf(target)))
-        print(f"■ {target.name}: {len(chunks)}チャンクをベクトルに変換して保存します")
-        start = time.time()
-        vectors = embed_documents([c.text_for_embedding for c in chunks])
-        add_chunks(chunks, vectors)
-        print(f"  完了（{time.time() - start:.0f}秒）\n")
+        print("ベクトルDBが空です。先に ingest.py を実行してください。")
+        print("    .venv\\Scripts\\python.exe ingest.py")
+        sys.exit(1)
 
     print(f"■ 保存されているチャンク数: {count()}\n")
 

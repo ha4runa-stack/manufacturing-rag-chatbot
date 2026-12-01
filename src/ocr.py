@@ -33,7 +33,7 @@ OCR_PROMPT = """この画像はPDF資料の1ページです。画像に書かれ
 """
 
 
-def _file_hash(pdf_path: Path) -> str:
+def file_hash_of(pdf_path: Path) -> str:
     """PDFの中身から短いID（ハッシュ値）を作る。
     同じ名前でも中身が変わったPDFなら別のIDになり、古いOCR結果を使わずに済む。"""
     h = hashlib.sha256()
@@ -79,7 +79,7 @@ def apply_ocr(pdf_path: Path, pages: list[Page]) -> list[Page]:
     if not scanned:
         return pages
 
-    file_hash = _file_hash(pdf_path)
+    file_hash = file_hash_of(pdf_path)
     client = None  # キャッシュだけで済むならAPIに接続しない
 
     for page in scanned:
