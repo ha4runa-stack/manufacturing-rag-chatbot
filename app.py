@@ -183,6 +183,8 @@ def source_html(r: SearchResult, number: int, message_index: int, cited: bool) -
     """参考資料1件分の HTML"""
     title = html.escape(f"[資料{number}] {r.source} p.{r.page_number}")
     badge = '<span class="rag-badge">回答で引用</span>' if cited else ""
+    if r.kind == "figure":  # 案C: AIがグラフを画像から読み取って文章にしたもの
+        badge += '<span class="rag-badge">📊 AIがグラフから読み取った内容（数値は目安）</span>'
     heading = f'<div class="rag-heading">{html.escape(r.heading)}</div>' if r.heading else ""
     return (
         f'<details class="rag-src" id="{source_id(message_index, number)}">'

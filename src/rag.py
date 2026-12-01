@@ -32,6 +32,7 @@ SYSTEM_INSTRUCTION = f"""あなたは、製造業の社内資料について質�
 - 参考資料に答えが無い場合は「{NOT_FOUND_MESSAGE}」とだけ答える
 - 根拠にした資料の番号を、文の終わりに [資料1] のように付ける（複数なら [資料1][資料3]）
 - 数値（割合・金額・年など）は、資料に書かれているとおりに正確に書く
+- 「AIがグラフから読み取った内容」の資料にある「約」の付いた数値は目安なので、回答でも「約」を付ける
 - 日本語で、初めて読む人にもわかるように簡潔に答える。必要なら箇条書きを使う
 """
 
@@ -54,6 +55,8 @@ def build_context(results: list[SearchResult]) -> str:
             header += f"／見出し: {r.heading}"
         if r.figure:
             header += f"／図表: {r.figure}"
+        if r.kind == "figure":
+            header += "／AIがグラフから読み取った内容"
         blocks.append(f"{header}\n{r.text}")
     return "\n\n".join(blocks)
 

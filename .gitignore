@@ -14,6 +14,7 @@ data/pdfs/*
 !data/pdfs/.gitkeep
 data/chroma_db/
 data/ocr_cache/
+data/figure_cache/
 
 # ===== エディタ・OSの設定ファイル =====
 .vscode/

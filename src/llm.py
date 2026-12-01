@@ -31,12 +31,14 @@ def get_client() -> genai.Client:
     return _client
 
 
-def generate(contents, system_instruction: str | None = None) -> str:
+def generate(contents, system_instruction: str | None = None, model: str | None = None) -> str:
     """Geminiに contents（文章、または文章と画像のリスト）を送り、返事の文章を返す。
 
     system_instruction は「AIの役割やルール」を伝える指示文。
     質問の内容とは分けて渡すと、AIがルールを守りやすくなる。
+    model を省略すると config.GEMINI_MODEL を使う。
     """
+    model = model or config.GEMINI_MODEL
     generation_config = types.GenerateContentConfig(
         system_instruction=system_instruction,
         # 返事を待つ上限（ミリ秒で指定する）。これを過ぎると打ち切られる
@@ -46,7 +48,7 @@ def generate(contents, system_instruction: str | None = None) -> str:
     for attempt in range(1, config.MAX_RETRIES + 1):
         try:
             response = get_client().models.generate_content(
-                model=config.GEMINI_MODEL,
+                model=model,
                 contents=contents,
                 config=generation_config,
             )
@@ -57,7 +59,7 @@ def generate(contents, system_instruction: str | None = None) -> str:
             # 再試行してもまた長く待たされることが多いので、すぐに知らせる
             if isinstance(e, httpx.TimeoutException) or e.code == 504:
                 raise RuntimeError(
-                    f"Gemini（{config.GEMINI_MODEL}）から{config.GEMINI_TIMEOUT_SECONDS}秒以内に返事がありませんでした。"
+                    f"Gemini（{model}）から{config.GEMINI_TIMEOUT_SECONDS}秒以内に返事がありませんでした。"
                     "混み合っている可能性があります。少し時間をおいてから、もう一度試してください。"
                 ) from e
             if attempt == config.MAX_RETRIES:

@@ -31,6 +31,7 @@ class SearchResult:
     heading: str       # 章・節の見出し
     figure: str        # 図表タイトル（図表の途中のチャンクのみ）
     score: float       # 質問との似ている度（1に近いほど似ている）
+    kind: str = "text" # 種類: "text" = PDFの本文 / "figure" = AIがグラフを読み取ったもの
 
 
 def get_collection():
@@ -81,6 +82,7 @@ def add_chunks(chunks: list[Chunk], embeddings: list[list[float]], file_hash: st
                     "chunk_index": c.chunk_index,
                     "heading": c.heading,
                     "figure": c.figure,
+                    "kind": c.kind,
                     "file_hash": file_hash,
                 }
                 for c in part
@@ -106,6 +108,7 @@ def search(query_embedding: list[float], top_k: int = config.TOP_K) -> list[Sear
                 heading=meta.get("heading", ""),
                 figure=meta.get("figure", ""),
                 score=1 - distance,  # ChromaDBは「距離」で返すので「似ている度」に直す
+                kind=meta.get("kind", "text"),  # 古いデータには無いので、無ければ本文扱い
             )
         )
     return results

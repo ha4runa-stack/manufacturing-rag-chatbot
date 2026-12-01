@@ -82,6 +82,8 @@ python ingest.py --force   # 全部取り込み直す（チャンク分割の設
 - 前回から変わっていないPDFは自動でスキップします。`data/pdfs/` から消したPDFは、データベースからも消えます
 - 時間の目安：340ページのPDFで約13分（GPUなしのノートPC。ほとんどが Embedding の時間）
 - OCR の結果は `data/ocr_cache/` に保存され、2回目以降は再利用します（APIの節約）
+- グラフのあるページは Gemini で読み取って文章にし、本文とは別のチャンクとして追加します。結果は `data/figure_cache/` に保存され、途中で止まっても続きから再開できます。先に読み取りだけ済ませたいときは `python -m src.figure_reader --all`
+- グラフの読み取りには `.env` の `FIGURE_MODEL`（未設定なら `GEMINI_MODEL`）を使います。無料枠では1日の回数制限（3.5-flash は1日20回）に達することがあります
 
 ### 2. チャット画面を起動する
 
@@ -115,6 +117,7 @@ python -m src.rag "製造業の人手不足の状況は？"
 |---|---|---|
 | `GEMINI_API_KEY` | Gemini の APIキー（必須） | — |
 | `GEMINI_MODEL` | 回答とOCRに使う Gemini のモデル | `gemini-3.5-flash` |
+| `FIGURE_MODEL` | グラフの読み取りに使う Gemini のモデル（精度重視） | `GEMINI_MODEL` と同じ |
 
 チャンクの大きさ、検索する件数、Gemini の待ち時間の上限などは [src/config.py](src/config.py) にまとめてあります。
 
@@ -127,11 +130,19 @@ python -m tests.evaluate_search
 [tests/questions.json](tests/questions.json) の質問ごとに、答えが載っているページが検索結果の上位5件に入るかを調べます。
 チャンク分割や Embedding の設定を変えたとき、良くなったか悪くなったかを比べるために使います。
 
-最新の結果（2026-12-01）：**正解率 15/15 = 100%、順位スコア 0.97**
+最新の結果（2026-12-02）：**正解率 15/15 = 100%、順位スコア 0.89**
+
+グラフにしか答えが無い質問（[tests/figure_questions.json](tests/figure_questions.json)・5問）で、回答が正しいかも確かめられます。
+
+```powershell
+python -m tests.evaluate_figures
+```
+
+結果：グラフの読み取りなし **1/5**（うち2問は誤った数値を回答）→ 読み取りあり **5/5**
 
 ## わかっている制限
 
-- **グラフの中の数値には答えにくい**：PDFのグラフは、棒や線が「絵」なので、数値の読み取りができません。本文に書かれている内容には答えられます（改善予定：グラフを Gemini で読み取って文章にする）
+- **グラフの読み取りはAIによるもの**：グラフのあるページ（112ページ）は、取り込み時に Gemini が画像から読み取って文章にしています。数値ラベルの位置（座標）も渡して取り違えを防いでいますが、目盛りから読んだ「約」付きの値は目安です。画面では「AIがグラフから読み取った内容（数値は目安）」と表示します
 - **会話は1問ずつ独立**：前の質問を踏まえた「それって具体的には？」のような続きの質問には対応していません
 - **PDFの追加はコマンドで行う**：画面からPDFをアップロードする機能はまだありません
 
@@ -156,6 +167,7 @@ manufacturing-rag-chatbot/
 │   ├── config.py        # 設定値をまとめた場所
 │   ├── pdf_loader.py    # PDFをページごとに読み込む（章・節の見出しも取り出す）
 │   ├── ocr.py           # スキャンページを Gemini で文字起こし
+│   ├── figure_reader.py # グラフを Gemini で読み取って文章化
 │   ├── chunker.py       # 文章をチャンクに分割
 │   ├── embedder.py      # 文章をベクトルに変換
 │   ├── vector_store.py  # ChromaDB への保存と検索
@@ -163,11 +175,14 @@ manufacturing-rag-chatbot/
 │   └── rag.py           # 検索→回答生成（全体の司令塔）
 ├── tests/
 │   ├── questions.json   # 検索テスト用の質問と正解ページ
-│   └── evaluate_search.py
+│   ├── evaluate_search.py
+│   ├── figure_questions.json # グラフにしか答えが無い質問
+│   └── evaluate_figures.py
 ├── data/                # （GitHubには上げない）
 │   ├── pdfs/            # 取り込むPDFを置く
 │   ├── chroma_db/       # ベクトルDB（自動生成）
-│   └── ocr_cache/       # OCR結果の保存（自動生成）
+│   ├── ocr_cache/       # OCR結果の保存（自動生成）
+│   └── figure_cache/    # グラフの読み取り結果の保存（自動生成）
 ├── docs/design.md       # 設計書
 ├── requirements.txt     # 必要なライブラリ（バージョン固定）
 ├── .env.example         # 設定のひな形

@@ -2,7 +2,8 @@
 PDFを取り込んでベクトルDBに保存するスクリプト（Step 6）。
 
 data/pdfs/ にあるPDFを1つずつ、次の順番で処理します:
-    PDF読み込み → OCR（スキャンページだけ） → チャンク分割 → ベクトル化 → ベクトルDBに保存
+    PDF読み込み → OCR（スキャンページだけ） → チャンク分割
+    → グラフの読み取り（グラフのあるページだけ・Gemini） → ベクトル化 → ベクトルDBに保存
 
 ベクトル化はCPUだと時間がかかる（340ページで約13分）ので、
   - 前回から中身が変わっていないPDF → スキップ
@@ -20,6 +21,7 @@ import time
 from src import config
 from src.chunker import chunk_pages
 from src.embedder import embed_documents
+from src.figure_reader import figure_chunks
 from src.ocr import apply_ocr, file_hash_of
 from src.pdf_loader import list_pdfs, load_pdf
 from src.vector_store import add_chunks, count, delete_source, source_hashes
@@ -53,7 +55,9 @@ def main(force: bool = False) -> None:
         start = time.time()
         pages = apply_ocr(pdf, load_pdf(pdf))
         chunks = chunk_pages(pages)
-        print(f"  {len(pages)}ページ → {len(chunks)}チャンク。ベクトルに変換中…")
+        figures = figure_chunks(pdf, pages)  # AIがグラフを読み取ったチャンク（本文とは別に追加）
+        chunks += figures
+        print(f"  {len(pages)}ページ → {len(chunks)}チャンク（うちグラフの読み取り {len(figures)}）。ベクトルに変換中…")
         vectors = embed_documents([c.text_for_embedding for c in chunks])
 
         # 古いデータを消してから保存する（ページ数が減った場合に古いチャンクが残らないように）

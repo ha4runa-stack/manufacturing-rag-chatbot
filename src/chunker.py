@@ -48,6 +48,7 @@ class Chunk:
     chunk_index: int   # そのページの中で何番目のチャンクか（0から）
     heading: str = ""  # 章・節の見出し
     figure: str = ""   # 図表の途中から始まるとき、その図表のタイトル
+    kind: str = "text" # 種類: "text" = PDFの本文 / "figure" = AIがグラフを読み取って文章にしたもの
 
     @property
     def text_for_embedding(self) -> str:

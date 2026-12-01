@@ -22,6 +22,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 PDF_DIR = PROJECT_ROOT / "data" / "pdfs"            # 取り込むPDFを置く場所
 CHROMA_DIR = PROJECT_ROOT / "data" / "chroma_db"    # ベクトルDBの保存先
 OCR_CACHE_DIR = PROJECT_ROOT / "data" / "ocr_cache" # OCR結果の保存先（API節約用）
+FIGURE_CACHE_DIR = PROJECT_ROOT / "data" / "figure_cache"  # グラフの読み取り結果の保存先（API節約用）
 
 # ============================================================
 # APIキー（.env から読み込む。コードには絶対に書かない）
@@ -46,6 +47,10 @@ GEMINI_TIMEOUT_SECONDS = 90
 # ============================================================
 # 1ページの文字数がこれ未満なら「スキャンページ」とみなしてOCRする
 MIN_TEXT_LENGTH = 20
+# グラフの読み取り: 「数値1つだけの行」がこの数以上続くページを「グラフのあるページ」とみなす
+FIGURE_MIN_NUMBER_LINES = 4
+# グラフの読み取りに使う Gemini のモデル（.env の FIGURE_MODEL で上書き可。空なら GEMINI_MODEL と同じ）
+FIGURE_MODEL = os.getenv("FIGURE_MODEL", "")
 OCR_DPI = 200            # ページを画像にするときの解像度（大きいほど鮮明・重い）
 
 # ページの端にある「見出し（章・節）」と「ページ番号」の位置（単位: ポイント。A4は 595×842）
