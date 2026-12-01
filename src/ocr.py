@@ -12,13 +12,12 @@
 """
 import hashlib
 import sys
-import time
 from pathlib import Path
 
-from google import genai
-from google.genai import errors, types
+from google.genai import types
 
 from src import config
+from src.llm import generate
 from src.pdf_loader import Page, list_pdfs, load_pdf, render_page_image
 
 # Geminiへの指示文（プロンプト）
@@ -48,30 +47,6 @@ def _cache_path(pdf_path: Path, page_number: int, file_hash: str) -> Path:
     return config.OCR_CACHE_DIR / f"{pdf_path.stem}_{file_hash}" / f"p{page_number:04d}.txt"
 
 
-def _call_gemini(client: genai.Client, image_png: bytes) -> str:
-    """画像をGeminiに送って文字起こしする。一時的なエラーなら少し待って再試行する。"""
-    for attempt in range(1, config.MAX_RETRIES + 1):
-        try:
-            response = client.models.generate_content(
-                model=config.GEMINI_MODEL,
-                contents=[
-                    types.Part.from_bytes(data=image_png, mime_type="image/png"),
-                    OCR_PROMPT,
-                ],
-            )
-            return (response.text or "").strip()
-        except (errors.ServerError, errors.ClientError) as e:
-            # 429 = 回数制限、5xx = Gemini側の一時的な不調 → 再試行する価値がある
-            # それ以外（APIキー間違い等）は何度やっても同じなので、すぐ止める
-            retryable = isinstance(e, errors.ServerError) or e.code == 429
-            if not retryable or attempt == config.MAX_RETRIES:
-                raise RuntimeError(f"Gemini APIでエラーが発生しました（{e.code}）: {e.message}") from e
-            wait = config.RETRY_WAIT_SECONDS * attempt  # 5秒, 10秒, ... と少しずつ長く待つ
-            print(f"    Gemini APIの一時エラー（{e.code}）。{wait}秒後に再試行します…")
-            time.sleep(wait)
-    return ""  # ここには来ない（念のため）
-
-
 def apply_ocr(pdf_path: Path, pages: list[Page]) -> list[Page]:
     """pages のうちスキャンページの text をOCR結果で埋める（pages をそのまま書き換えて返す）"""
     pdf_path = Path(pdf_path)
@@ -80,8 +55,6 @@ def apply_ocr(pdf_path: Path, pages: list[Page]) -> list[Page]:
         return pages
 
     file_hash = file_hash_of(pdf_path)
-    client = None  # キャッシュだけで済むならAPIに接続しない
-
     for page in scanned:
         cache = _cache_path(pdf_path, page.page_number, file_hash)
         if cache.exists():
@@ -89,13 +62,9 @@ def apply_ocr(pdf_path: Path, pages: list[Page]) -> list[Page]:
             print(f"  p.{page.page_number}: 保存済みのOCR結果を使用")
             continue
 
-        if client is None:
-            config.check_api_key()
-            client = genai.Client(api_key=config.GEMINI_API_KEY)
-
         print(f"  p.{page.page_number}: Geminiで文字起こし中…")
         image = render_page_image(pdf_path, page.page_number)
-        page.text = _call_gemini(client, image)
+        page.text = generate([types.Part.from_bytes(data=image, mime_type="image/png"), OCR_PROMPT])
 
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(page.text, encoding="utf-8")
