@@ -129,6 +129,27 @@ docker compose up --build    # イメージを作って起動（初回は10分�
 - Embedding モデルはビルドのときに取得してイメージに入れてあるので、起動のたびにダウンロードはしません
 - イメージの大きさは約3.7GB（PyTorch CPU版 約1GB・ライブラリ 約1.4GB・Embedding モデル 約1.3GB）
 
+### クラウドに公開する（Google Cloud Run）
+
+公開デモは Google Cloud Run（東京リージョン）で動かしています。使われていないときは自動で0台になり、料金がかかりません（次に開いたときは起動まで少し待ちます）。
+
+```powershell
+# 1. クラウド上でイメージを作る（.gcloudignore に書いたファイル＝.env などは送らない）
+gcloud builds submit --region=asia-northeast1 --tag asia-northeast1-docker.pkg.dev/<プロジェクトID>/rag/app:v1 --timeout=3600s .
+
+# 2. 公開する（APIキーは Secret Manager の gemini-api-key から渡す）
+gcloud run deploy manufacturing-rag-chatbot --image asia-northeast1-docker.pkg.dev/<プロジェクトID>/rag/app:v1 `
+  --region asia-northeast1 --port 8501 --cpu 2 --memory 4Gi --min-instances 0 --max-instances 1 `
+  --concurrency 20 --session-affinity --timeout 3600 --cpu-boost --allow-unauthenticated `
+  --set-env-vars GEMINI_MODEL=gemini-3.5-flash-lite,DAILY_QUESTION_LIMIT=200 `
+  --set-secrets GEMINI_API_KEY=gemini-api-key:latest
+```
+
+- 最初の1回だけ、Cloud Run・Artifact Registry・Cloud Build・Secret Manager を有効にし、イメージの置き場（`gcloud artifacts repositories create rag --repository-format=docker --location=asia-northeast1`）と、APIキーのシークレット `gemini-api-key` を作っておきます
+- `--max-instances 1`：同時に動くのは1台まで（料金の上限を抑え、質問回数の上限も正しく数えるため）
+- `--session-affinity`：Streamlit は画面とサーバーがつながったまま動くので、同じ人は同じサーバーにつなぐ
+- 資料を更新したときは、手元で `python ingest.py` → タグを `v2` などに変えて 1・2 をやり直します
+
 ## 設定
 
 `.env` で変更できる項目です（`.env.example` に説明があります）。
@@ -304,6 +325,7 @@ manufacturing-rag-chatbot/
 ├── Dockerfile           # Docker イメージの作り方
 ├── compose.yaml         # Docker で起動するための設定
 ├── .dockerignore        # Docker イメージに入れないファイル（.env など）
+├── .gcloudignore       # Google Cloud に送らないファイル（中身は .dockerignore と同じ）
 ├── requirements.txt     # 必要なライブラリ（バージョン固定）
 ├── .env.example         # 設定のひな形
 └── .gitignore           # GitHubに上げないファイルの指定
