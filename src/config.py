@@ -51,7 +51,9 @@ MIN_TEXT_LENGTH = 20
 FIGURE_MIN_NUMBER_LINES = 4
 # グラフの読み取りに使う Gemini のモデル（.env の FIGURE_MODEL で上書き可。空なら GEMINI_MODEL と同じ）
 FIGURE_MODEL = os.getenv("FIGURE_MODEL", "")
-OCR_DPI = 200            # ページを画像にするときの解像度（大きいほど鮮明・重い）
+# 回答の採点（tests/evaluate_answers.py）に使うモデル。回答づくりより性能の高いモデルで採点する
+JUDGE_MODEL = os.getenv("JUDGE_MODEL", "gemini-3.5-flash")
+OCR_DPI = 200           # ページを画像にするときの解像度（大きいほど鮮明・重い）
 
 # ページの端にある「見出し（章・節）」と「ページ番号」の位置（単位: ポイント。A4は 595×842）
 # この範囲の文字は本文から外し、見出しとして別に取り出す

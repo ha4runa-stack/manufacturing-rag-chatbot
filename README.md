@@ -147,6 +147,24 @@ python -m tests.evaluate_search
 ベクトル検索は「Go-Tech事業」「マナビDX」のような資料に特有の名前を見落とし、BM25 は言い換えに弱いという結果でした。
 回答には上位5件を使うため、取りこぼしが無いハイブリッドを採用しています。
 
+### 回答の正確さの確認
+
+```powershell
+python -m tests.evaluate_answers
+```
+
+想定回答つきの20問（[tests/answer_questions.json](tests/answer_questions.json)。文章7・グラフ2・施策6・資料に答えが無い質問5）で実際に回答を作り、
+キーワード判定と、別のモデル（`JUDGE_MODEL`、既定 gemini-3.5-flash）による採点の2通りで確かめます。結果は `tests/results/` に保存されます。
+
+最新の結果（2026-12-02、回答は gemini-3.5-flash-lite）：
+
+| 検索方式 | 正解（答えがある15問） | 取りこぼし | 正しく断った（答えが無い5問） | 幻覚（資料に無いことを書いた） |
+|---|---|---|---|---|
+| **hybrid** | **14/15** | 1 | 5/5 | **0/20** |
+| vector | 13/15 | 2 | 5/5 | 0/20 |
+
+誤った数値を答えたケースは無く、失敗は「答えがあるのに該当情報なしと答えた（取りこぼし）」だけでした。
+
 グラフにしか答えが無い質問（[tests/figure_questions.json](tests/figure_questions.json)・5問）で、回答が正しいかも確かめられます。
 
 ```powershell
@@ -194,6 +212,9 @@ manufacturing-rag-chatbot/
 │   ├── questions.json   # 検索テスト用の質問と正解ページ
 │   ├── keyword_questions.json # 施策名・略語などで探す質問
 │   ├── evaluate_search.py     # 3つの検索方式を比べる
+│   ├── answer_questions.json  # 想定回答つきの質問（回答テスト用）
+│   ├── evaluate_answers.py    # 回答の正確さ・幻覚を採点
+│   ├── results/               # 回答テストの結果
 │   ├── figure_questions.json # グラフにしか答えが無い質問
 │   └── evaluate_figures.py
 ├── data/                # （GitHubには上げない）
