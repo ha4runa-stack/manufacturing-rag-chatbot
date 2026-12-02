@@ -127,7 +127,7 @@ docker compose up --build    # イメージを作って起動（初回は10分�
 - **先に `python ingest.py` で取り込みを済ませておく必要があります**。イメージには取り込み済みの `data/chroma_db/` をそのまま入れます（コンテナの中で取り込むと、Embedding に十数分・OCR やグラフ読み取りに API 料金がかかるため）
 - APIキーはイメージに入れず、起動するときに `.env` の内容を環境変数として渡します（`compose.yaml` の `env_file`）
 - Embedding モデルはビルドのときに取得してイメージに入れてあるので、起動のたびにダウンロードはしません
-- イメージの大きさは約3.7GB（PyTorch CPU版 約1GB・ライブラリ 約1.4GB・Embedding モデル 約1.3GB）
+- イメージの大きさは約3.8GB（PyTorch CPU版 約1GB・ライブラリ 約1.4GB・Embedding モデル 約1.3GB）
 
 ### クラウドに公開する（Google Cloud Run）
 
