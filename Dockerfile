@@ -1,5 +1,5 @@
 # ============================================================
-# Manufacturing Knowledge Assistant の Docker イメージ
+# Manufacturing Insight の Docker イメージ
 #
 # 中身: Python + ライブラリ + Embeddingモデル + 取り込み済みのベクトルDB + チャット画面
 # ※ PDFの取り込み（ingest.py）は手元で済ませておき、できあがった data/chroma_db を同梱する

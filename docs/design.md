@@ -1,4 +1,4 @@
-# Manufacturing Knowledge Assistant 設計書
+# Manufacturing Insight 設計書
 
 > この文書は、システムの「設計図」です。
 > コードを書く前に「何を・なぜ・どの順番で作るか」をまとめています。

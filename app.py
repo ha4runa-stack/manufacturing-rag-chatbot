@@ -28,7 +28,7 @@ from src.embedder import get_model
 from src.rag import NOT_FOUND_MESSAGE, RagAnswer, answer
 from src.vector_store import SearchResult, count
 
-st.set_page_config(page_title="Manufacturing Knowledge Assistant", page_icon="🏭")
+st.set_page_config(page_title="Manufacturing Insight", page_icon="🏭")
 
 SCORE_HELP = "質問と検索された文章の意味的な近さを示す指標です。回答の正確性を示すものではありません。"
 
@@ -289,8 +289,9 @@ show_remaining()
 # ------------------------------------------------------------
 # メイン画面
 # ------------------------------------------------------------
-st.title("🏭 Manufacturing Knowledge Assistant")
-st.caption("取り込んだPDF資料の内容をもとに、AIが質問に答えます。回答の [資料1] などをクリックすると、根拠にした資料が開きます。")
+st.title("🏭 Manufacturing Insight")
+st.markdown("**ものづくり白書を活用した出典付きAIナレッジ検索システム**")
+st.caption("2024年版ものづくり白書の内容をもとに、AIが質問に答えます。回答の [資料1] などをクリックすると、根拠にした資料が開きます。")
 
 # 取り込み前なら、やり方を案内して止める
 if count() == 0:

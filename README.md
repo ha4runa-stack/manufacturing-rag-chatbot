@@ -1,4 +1,6 @@
-# Manufacturing Knowledge Assistant
+# Manufacturing Insight
+
+**— ものづくり白書を活用した出典付きAIナレッジ検索システム —**
 
 大規模なPDF資料（日本語・スキャンPDF含む）を読み込み、質問に対して**資料内の根拠に基づいて**回答する RAG 型チャットボットです。
 
