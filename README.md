@@ -22,8 +22,12 @@ flowchart LR
     end
     subgraph 回答["② 回答（質問のたび）app.py"]
         Q[質問] --> E2[Embedding]
-        E2 --> S[似ている資料を検索]
-        F -.-> S
+        Q --> K[キーワード検索<br>BM25]
+        E2 --> V[意味の近さで検索<br>ベクトル]
+        F -.-> V
+        F -.-> K
+        V --> S[2つの順位を合わせる<br>ハイブリッド RRF]
+        K --> S
         S --> L[Gemini が<br>資料だけを根拠に回答]
         L --> UI[回答＋参考資料を表示]
     end
@@ -118,6 +122,7 @@ python -m src.rag "製造業の人手不足の状況は？"
 | `GEMINI_API_KEY` | Gemini の APIキー（必須） | — |
 | `GEMINI_MODEL` | 回答とOCRに使う Gemini のモデル | `gemini-3.5-flash` |
 | `FIGURE_MODEL` | グラフの読み取りに使う Gemini のモデル（精度重視） | `GEMINI_MODEL` と同じ |
+| `SEARCH_MODE` | 検索方式：`hybrid`（両方）／`vector`（意味の近さ）／`bm25`（キーワード） | `hybrid` |
 
 チャンクの大きさ、検索する件数、Gemini の待ち時間の上限などは [src/config.py](src/config.py) にまとめてあります。
 
@@ -127,10 +132,20 @@ python -m src.rag "製造業の人手不足の状況は？"
 python -m tests.evaluate_search
 ```
 
-[tests/questions.json](tests/questions.json) の質問ごとに、答えが載っているページが検索結果の上位5件に入るかを調べます。
-チャンク分割や Embedding の設定を変えたとき、良くなったか悪くなったかを比べるために使います。
+質問ごとに、答えが載っているページが検索結果の上位5件に入るかを、3つの検索方式（vector / bm25 / hybrid）で比べます（Gemini は使いません）。
+質問は30問です：言い換え型の文章15問（[questions.json](tests/questions.json)）、グラフ5問（[figure_questions.json](tests/figure_questions.json)）、施策名・略語などのキーワード型10問（[keyword_questions.json](tests/keyword_questions.json)）。
 
-最新の結果（2026-12-02）：**正解率 15/15 = 100%、順位スコア 0.89**
+最新の結果（2026-12-02）：
+
+| 方式 | 1位が正解 | 上位5件に正解 | 順位スコア | 文章 | グラフ | キーワード |
+|---|---|---|---|---|---|---|
+| vector | 25/30 | 28/30 | 0.88 | 0.89 | 1.00 | 0.80 |
+| bm25 | 22/30 | 29/30 | 0.83 | 0.72 | 1.00 | 0.90 |
+| **hybrid（採用）** | 24/30 | **30/30** | 0.88 | 0.86 | 1.00 | 0.85 |
+
+（右3列は質問の種類ごとの順位スコア。1位=1点、2位=0.5点…の平均）
+ベクトル検索は「Go-Tech事業」「マナビDX」のような資料に特有の名前を見落とし、BM25 は言い換えに弱いという結果でした。
+回答には上位5件を使うため、取りこぼしが無いハイブリッドを採用しています。
 
 グラフにしか答えが無い質問（[tests/figure_questions.json](tests/figure_questions.json)・5問）で、回答が正しいかも確かめられます。
 
@@ -170,12 +185,15 @@ manufacturing-rag-chatbot/
 │   ├── figure_reader.py # グラフを Gemini で読み取って文章化
 │   ├── chunker.py       # 文章をチャンクに分割
 │   ├── embedder.py      # 文章をベクトルに変換
-│   ├── vector_store.py  # ChromaDB への保存と検索
+│   ├── vector_store.py  # ChromaDB への保存と検索（ベクトル検索）
+│   ├── bm25.py          # キーワード検索 BM25（自作。日本語は2文字ずつ区切る）
+│   ├── retriever.py     # 検索の入口（vector / bm25 / hybrid を切り替え）
 │   ├── llm.py           # Gemini API の呼び出し（再試行・待ち時間の上限）
 │   └── rag.py           # 検索→回答生成（全体の司令塔）
 ├── tests/
 │   ├── questions.json   # 検索テスト用の質問と正解ページ
-│   ├── evaluate_search.py
+│   ├── keyword_questions.json # 施策名・略語などで探す質問
+│   ├── evaluate_search.py     # 3つの検索方式を比べる
 │   ├── figure_questions.json # グラフにしか答えが無い質問
 │   └── evaluate_figures.py
 ├── data/                # （GitHubには上げない）

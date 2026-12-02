@@ -76,6 +76,14 @@ EMBEDDING_BATCH_SIZE = 16                    # 一度にまとめて変換する
 COLLECTION_NAME = "manuals"                  # ChromaDB内の保存場所の名前
 TOP_K = 5                                    # 質問1回で取り出すチャンク数
 
+# 検索方式: "vector"（意味の近さ）/ "bm25"（キーワード）/ "hybrid"（両方の順位を合わせる）
+# .env の SEARCH_MODE で上書き可
+SEARCH_MODE = os.getenv("SEARCH_MODE", "hybrid")
+BM25_K1 = 1.5            # BM25: 言葉の出現回数をどれだけ重視するか（一般的な値）
+BM25_B = 0.75            # BM25: 資料の長さでどれだけ割り引くか（一般的な値）
+HYBRID_CANDIDATES = 20   # ハイブリッド: それぞれの検索から何件ずつ候補を集めるか
+RRF_K = 60               # ハイブリッド: 順位を点数にするときの調整値（1/(RRF_K+順位)。論文の標準値）
+
 
 def check_api_key() -> None:
     """APIキーが設定されていなければ、わかりやすいメッセージで停止する"""

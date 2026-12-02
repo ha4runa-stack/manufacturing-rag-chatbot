@@ -2,7 +2,7 @@
 質問に答える「司令塔」のファイル（Step 7）。
 
 流れ:
-  1. 検索 : 質問をベクトルにして、意味が近いチャンクをベクトルDBから探す（embedder / vector_store）
+  1. 検索 : 質問に関係するチャンクを探す（retriever。方式は config.SEARCH_MODE で切り替え）
   2. 準備 : 見つけたチャンクを「参考資料」として、質問と一緒に1つの文章（プロンプト）にまとめる
   3. 生成 : Geminiに「参考資料だけを根拠に答えて」と頼み、回答を受け取る（llm）
   4. 回答と、根拠にしたページ（参照元）を返す
@@ -16,9 +16,9 @@ import time
 from dataclasses import dataclass
 
 from src import config
-from src.embedder import embed_query
 from src.llm import generate
-from src.vector_store import SearchResult, count, search
+from src.retriever import search
+from src.vector_store import SearchResult, count
 
 # 資料に答えが無いときの決まり文句（画面側でも「見つからなかった」と判断できるように固定する）
 NOT_FOUND_MESSAGE = "資料内に該当情報がありません。"
@@ -76,7 +76,7 @@ def answer(question: str, top_k: int = config.TOP_K) -> RagAnswer:
         raise RuntimeError("ベクトルDBが空です。先に ingest.py を実行してください。")
 
     # 1. 検索
-    results = search(embed_query(question), top_k=top_k)
+    results = search(question, top_k=top_k)
 
     # 2〜3. プロンプトを作って、Geminiに回答を作ってもらう
     reply = generate(build_prompt(question, results), system_instruction=SYSTEM_INSTRUCTION)

@@ -32,6 +32,21 @@ class SearchResult:
     figure: str        # 図表タイトル（図表の途中のチャンクのみ）
     score: float       # 質問との似ている度（1に近いほど似ている）
     kind: str = "text" # 種類: "text" = PDFの本文 / "figure" = AIがグラフを読み取ったもの
+    chunk_id: str = "" # チャンクのID（ハイブリッド検索で、同じチャンクかどうかを見分けるのに使う）
+
+
+def _to_result(chunk_id: str, text: str, meta: dict, score: float) -> SearchResult:
+    """ChromaDBから取り出した1件を SearchResult にする"""
+    return SearchResult(
+        text=text,
+        source=meta["source"],
+        page_number=meta["page_number"],
+        heading=meta.get("heading", ""),
+        figure=meta.get("figure", ""),
+        score=score,
+        kind=meta.get("kind", "text"),  # 古いデータには無いので、無ければ本文扱い
+        chunk_id=chunk_id,
+    )
 
 
 def get_collection():
@@ -98,20 +113,33 @@ def search(query_embedding: list[float], top_k: int = config.TOP_K) -> list[Sear
     result = collection.query(query_embeddings=[query_embedding], n_results=top_k)
 
     # 結果は「質問ごとのリスト」で返ってくる。質問は1つなので [0] を取り出す
-    results = []
-    for text, meta, distance in zip(result["documents"][0], result["metadatas"][0], result["distances"][0]):
-        results.append(
-            SearchResult(
-                text=text,
-                source=meta["source"],
-                page_number=meta["page_number"],
-                heading=meta.get("heading", ""),
-                figure=meta.get("figure", ""),
-                score=1 - distance,  # ChromaDBは「距離」で返すので「似ている度」に直す
-                kind=meta.get("kind", "text"),  # 古いデータには無いので、無ければ本文扱い
-            )
+    # ChromaDBは「距離」で返すので、1 - 距離 で「似ている度」に直す
+    return [
+        _to_result(chunk_id, text, meta, 1 - distance)
+        for chunk_id, text, meta, distance in zip(
+            result["ids"][0], result["documents"][0], result["metadatas"][0], result["distances"][0]
         )
-    return results
+    ]
+
+
+def get_all() -> tuple[list[str], list[str], list[dict]]:
+    """保存されている全チャンクの (ID, 本文, 情報) を返す（BM25の索引づくりに使う）"""
+    data = get_collection().get(include=["documents", "metadatas"])
+    return data["ids"], data["documents"], data["metadatas"]
+
+
+def get_by_ids(ids: list[str], query_embedding: list[float]) -> list[SearchResult]:
+    """指定したIDのチャンクを、質問との「似ている度」を付けて、ids の順番で返す。
+    BM25で見つけたチャンクにも、ベクトル検索と同じ基準の点数を付けるために使う。"""
+    if not ids:
+        return []
+    data = get_collection().get(ids=ids, include=["documents", "metadatas", "embeddings"])
+    found = {}
+    for chunk_id, text, meta, emb in zip(data["ids"], data["documents"], data["metadatas"], data["embeddings"]):
+        # ベクトルは長さ1にそろえてあるので、掛け合わせて足すだけで「似ている度」になる
+        similarity = float(sum(a * b for a, b in zip(emb, query_embedding)))
+        found[chunk_id] = _to_result(chunk_id, text, meta, similarity)
+    return [found[i] for i in ids if i in found]
 
 
 # ------------------------------------------------------------
