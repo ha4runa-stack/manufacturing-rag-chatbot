@@ -115,6 +115,20 @@ streamlit run app.py
 python -m src.rag "製造業の人手不足の状況は？"
 ```
 
+### Docker で起動する
+
+Python の環境を作らなくても、[Docker Desktop](https://www.docker.com/products/docker-desktop/) があれば同じ画面を起動できます。
+
+```powershell
+docker compose up --build    # イメージを作って起動（初回は10分ほど）
+# → http://localhost:8501 を開く。止めるときは Ctrl + C（または docker compose down）
+```
+
+- **先に `python ingest.py` で取り込みを済ませておく必要があります**。イメージには取り込み済みの `data/chroma_db/` をそのまま入れます（コンテナの中で取り込むと、Embedding に十数分・OCR やグラフ読み取りに API 料金がかかるため）
+- APIキーはイメージに入れず、起動するときに `.env` の内容を環境変数として渡します（`compose.yaml` の `env_file`）
+- Embedding モデルはビルドのときに取得してイメージに入れてあるので、起動のたびにダウンロードはしません
+- イメージの大きさは約3.7GB（PyTorch CPU版 約1GB・ライブラリ 約1.4GB・Embedding モデル 約1.3GB）
+
 ## 設定
 
 `.env` で変更できる項目です（`.env.example` に説明があります）。
@@ -247,6 +261,7 @@ python -m tests.evaluate_figures
 | 「GEMINI_API_KEY が設定されていません」 | `.env` を作ってAPIキーを書き込んでください（セットアップの手順3） |
 | 画面に「ベクトルDBが空です」と出る | 先に `python ingest.py` でPDFを取り込んでください |
 | `アプリケーション制御ポリシーによって…ブロックされました` | Windows 11 のスマート アプリ コントロールをオフにしてください |
+| 入力した質問が別の言葉で表示される（例: 技能五輪 → スキル五輪） | ブラウザの自動翻訳が効いています。アドレスバーの翻訳アイコンから「原文を表示」を選んでください。Docker 版は「日本語のページ・翻訳しない」という目印を入れてあるので起きません |
 
 ## フォルダ構成
 
@@ -285,6 +300,9 @@ manufacturing-rag-chatbot/
 │   ├── ocr_cache/       # OCR結果の保存（自動生成）
 │   └── figure_cache/    # グラフの読み取り結果の保存（自動生成）
 ├── docs/design.md       # 設計書
+├── Dockerfile           # Docker イメージの作り方
+├── compose.yaml         # Docker で起動するための設定
+├── .dockerignore        # Docker イメージに入れないファイル（.env など）
 ├── requirements.txt     # 必要なライブラリ（バージョン固定）
 ├── .env.example         # 設定のひな形
 └── .gitignore           # GitHubに上げないファイルの指定

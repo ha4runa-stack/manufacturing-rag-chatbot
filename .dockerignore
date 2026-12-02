@@ -1,0 +1,18 @@
+# Docker イメージに入れないもの
+# ===== 機密情報（絶対に入れない）=====
+.env
+.streamlit/secrets.toml
+
+# ===== 不要・大きいもの =====
+.git/
+.venv/
+venv/
+__pycache__/
+*.pyc
+data/pdfs/
+data/ocr_cache/
+data/figure_cache/
+tests/
+docs/
+.vscode/
+.idea/

@@ -1,0 +1,12 @@
+# 手元で Docker を使って起動するための設定
+#   起動:  docker compose up --build
+#   画面:  http://localhost:8501
+#   停止:  Ctrl + C（または別のターミナルで docker compose down）
+services:
+  app:
+    build: .
+    ports:
+      - "8501:8501"
+    # .env の GEMINI_API_KEY などを、コンテナに環境変数として渡す（イメージの中には入らない）
+    env_file: .env
+    restart: unless-stopped
