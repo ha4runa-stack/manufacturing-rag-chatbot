@@ -139,6 +139,7 @@ docker compose up --build    # イメージを作って起動（初回は10分�
 | `GEMINI_MODEL` | 回答とOCRに使う Gemini のモデル | `gemini-3.5-flash` |
 | `FIGURE_MODEL` | グラフの読み取りに使う Gemini のモデル（精度重視） | `GEMINI_MODEL` と同じ |
 | `SEARCH_MODE` | 検索方式：`hybrid`（両方）／`vector`（意味の近さ）／`bm25`（キーワード） | `hybrid` |
+| `DAILY_QUESTION_LIMIT` | 画面から質問できる1日の回数（全員の合計、日本時間0時にリセット）。ネットに公開するときの料金対策。上限に達すると Gemini を呼ばずに案内を出す。アプリを再起動すると数え直し | `0`（無制限） |
 
 チャンクの大きさ、検索する件数、Gemini の待ち時間の上限などは [src/config.py](src/config.py) にまとめてあります。
 

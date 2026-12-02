@@ -17,6 +17,8 @@ Streamlit のしくみ（ポイント）:
 """
 import html
 import re
+import threading
+from datetime import datetime, timedelta, timezone
 
 import streamlit as st
 from markdown_it import MarkdownIt
@@ -38,6 +40,46 @@ SCORE_HELP = "質問と検索された文章の意味的な近さを示す指標
 def load_model():
     """@st.cache_resource を付けると、画面を操作し直しても読み込み済みのものを使い回せる"""
     return get_model()
+
+
+# ------------------------------------------------------------
+# 1日あたりの質問回数の上限（ネットに公開したときの料金対策。config.DAILY_QUESTION_LIMIT）
+# ------------------------------------------------------------
+JST = timezone(timedelta(hours=9))
+LIMIT_MESSAGE = "本日の質問回数の上限に達しました。日本時間の0時を過ぎると、また質問できるようになります。"
+
+
+@st.cache_resource
+def usage_counter() -> dict:
+    """全員で共有する回数のカウンター（@st.cache_resource なので、開いている画面すべてで同じものを使う）
+    ※ アプリを再起動すると 0 に戻る"""
+    return {"date": None, "count": 0, "lock": threading.Lock()}
+
+
+def remaining_questions() -> int | None:
+    """今日あと何回質問できるか。上限なしなら None"""
+    if config.DAILY_QUESTION_LIMIT <= 0:
+        return None
+    counter = usage_counter()
+    today = datetime.now(JST).date()
+    with counter["lock"]:
+        used = counter["count"] if counter["date"] == today else 0
+    return max(config.DAILY_QUESTION_LIMIT - used, 0)
+
+
+def use_one_question() -> bool:
+    """1回分を使う。上限に達していたら使わずに False を返す"""
+    if config.DAILY_QUESTION_LIMIT <= 0:
+        return True
+    counter = usage_counter()
+    today = datetime.now(JST).date()
+    with counter["lock"]:  # 同時に質問が来ても数え間違えないように
+        if counter["date"] != today:  # 日付が変わったら数え直す
+            counter["date"], counter["count"] = today, 0
+        if counter["count"] >= config.DAILY_QUESTION_LIMIT:
+            return False
+        counter["count"] += 1
+        return True
 
 
 # ------------------------------------------------------------
@@ -233,6 +275,16 @@ with st.sidebar:
     st.caption(f"保存済みチャンク数: {count()}")
     st.caption(f"回答AI: {config.GEMINI_MODEL}")
     st.caption(f"Embedding: {config.EMBEDDING_MODEL}")
+    remaining_box = st.empty()  # 残り回数の表示場所（質問のあとに書き直すため、場所だけ取っておく）
+
+
+def show_remaining() -> None:
+    """サイドバーに、今日の残り質問回数を表示する（上限なしなら何も出さない）"""
+    if (left := remaining_questions()) is not None:
+        remaining_box.caption(f"本日の残り質問回数: {left} / {config.DAILY_QUESTION_LIMIT}（全員の合計）")
+
+
+show_remaining()
 
 # ------------------------------------------------------------
 # メイン画面
@@ -267,6 +319,12 @@ if question := st.chat_input("質問を入力してください（例: 製造業
         st.markdown(question)
 
     with st.chat_message("assistant"):
+        if not use_one_question():
+            # 上限に達したら Gemini を呼ばずに止める（会話の履歴には残さない）
+            st.warning(LIMIT_MESSAGE)
+            st.session_state.messages.pop()
+            st.stop()
+        show_remaining()
         try:
             with st.spinner("資料を探して、回答を作っています…"):
                 result = answer(question, top_k=top_k)

@@ -36,6 +36,9 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 # .env に GEMINI_MODEL を書けば上書きできる（書かなければ右側の値）
 # ※ gemini-2.5-flash は新規ユーザーには提供終了。3.6〜3.8-flash は混雑(503)が多かったため 3.5 を既定に
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+# 画面から質問できる回数の上限（全員合わせて1日あたり。日本時間の0時にリセット）。0 なら無制限
+# ネットに公開したときに、使われすぎて Gemini の料金がかさむのを防ぐため。手元で使うときは書かなくてよい
+DAILY_QUESTION_LIMIT = int(os.getenv("DAILY_QUESTION_LIMIT", "0"))
 MAX_RETRIES = 3          # 一時エラー時に再試行する回数
 RETRY_WAIT_SECONDS = 5   # 再試行までの待ち時間（秒）
 # 1回の問い合わせで返事を待つ上限（秒）。Geminiが混雑して黙ったままのとき、画面が止まり続けないようにする
