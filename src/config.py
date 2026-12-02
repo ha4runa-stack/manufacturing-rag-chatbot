@@ -76,7 +76,7 @@ EMBEDDING_QUERY_PREFIX = "検索クエリ: "     # 質問に付ける
 EMBEDDING_DOCUMENT_PREFIX = "検索文書: "    # 資料（チャンク）に付ける
 EMBEDDING_BATCH_SIZE = 16                    # 一度にまとめて変換する数（メモリ不足なら小さく）
 COLLECTION_NAME = "manuals"                  # ChromaDB内の保存場所の名前
-TOP_K = 5                                    # 質問1回で取り出すチャンク数
+TOP_K = 8                                    # 質問1回で取り出すチャンク数（5件だと答えのチャンクを取りこぼすことがあったため8件）
 
 # 検索方式: "vector"（意味の近さ）/ "bm25"（キーワード）/ "hybrid"（両方の順位を合わせる）
 # .env の SEARCH_MODE で上書き可
