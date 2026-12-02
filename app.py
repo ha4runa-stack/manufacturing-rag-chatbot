@@ -196,9 +196,14 @@ def source_html(r: SearchResult, number: int, message_index: int, cited: bool) -
 def show_answer(result: RagAnswer, message_index: int) -> None:
     """回答と、その根拠にした参考資料を表示する"""
     # 改善4: 資料に答えが無かったときは、決まった文だけを出す（関係の薄い資料を見せても混乱するので出さない）
-    if result.answer.strip() == NOT_FOUND_MESSAGE:
+    # 関連度が低くて回答を作らなかったときも同じ（案内文を出す）
+    if result.status == "low_score" or result.answer.strip() == NOT_FOUND_MESSAGE:
         st.markdown(result.answer)
         return
+
+    # 質問を言い換えて検索したときは、何で検索したかを小さく表示する
+    if result.search_query:
+        st.caption(f"🔎 資料の言葉に言い換えて検索しました：「{result.search_query}」")
 
     body, cited = answer_html(result, message_index)
     sources = "".join(
