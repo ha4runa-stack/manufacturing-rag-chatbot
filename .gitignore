@@ -24,3 +24,7 @@ Thumbs.db
 
 # ===== Streamlitのローカル機密設定 =====
 .streamlit/secrets.toml
+
+# ===== スクリーンショット =====
+# S5 は白書そのもののページ（著作権の可能性）なので公開しない
+docs/screenshots/S5_*
